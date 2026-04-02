@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>VetVale — Consulta veterinária</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="app">
+    <!-- Tela de entrada: conta obrigatória para microfone (quando Supabase está configurado) -->
+    <div id="loginGate" class="login-gate">
+      <div class="login-card card">
+        <div class="login-brand">
+          <div class="logo" aria-hidden="true">V</div>
+          <div>
+            <h1 class="login-title">VetVale</h1>
+            <p class="login-sub">Prontuário por voz · Português (Brasil)</p>
+          </div>
+        </div>
+        <p class="login-lead">Entre com a sua conta para usar o microfone, a transcrição e a sincronização na nuvem.</p>
+        <div class="auth-logged-out" id="authLoggedOut">
+          <label class="login-field">
+            <span class="login-label">E-mail</span>
+            <input type="email" id="authEmail" class="auth-input login-input-wide" placeholder="seu@email.com" autocomplete="email" />
+          </label>
+          <label class="login-field">
+            <span class="login-label">Palavra-passe</span>
+            <input type="password" id="authPassword" class="auth-input login-input-wide" placeholder="••••••••" autocomplete="current-password" />
+          </label>
+          <div class="login-actions">
+            <button type="button" class="btn btn-primary" id="btnAuthSignIn">Entrar</button>
+            <button type="button" class="btn btn-secondary" id="btnAuthSignUp">Criar conta</button>
+          </div>
+        </div>
+        <p class="auth-hint" id="authHint" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <div id="appShell" class="app-shell" hidden>
+      <div class="stt-banner" id="sttBanner" hidden></div>
+      <p class="dev-banner" id="appDevNote" hidden>
+        Modo local: defina <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_ANON_KEY</code> no <code>.env</code> para ativar login e sincronização.
+      </p>
+      <header class="top">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">V</div>
+          <div>
+            <h1>VetVale</h1>
+            <span>Consulta assistida · exportar Word · histórico na nuvem</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div class="auth-panel auth-panel--inline" id="authPanelHeader">
+            <div class="auth-logged-in" id="authLoggedIn" hidden>
+              <span class="auth-email" id="authUserEmail" title="Sessão ativa"></span>
+              <button type="button" class="btn btn-secondary btn-small" id="btnAuthSignOut">Sair</button>
+            </div>
+          </div>
+          <div class="session-pill" id="statusPill">
+            <span class="dot dot-idle" id="statusDot" aria-hidden="true"></span>
+            <span id="statusText">Pronto para iniciar</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="layout">
+        <main>
+          <section class="card">
+            <div class="card-h">
+              <h2>Dados do atendimento</h2>
+            </div>
+            <div class="card-b">
+              <div class="form-row">
+                <label class="inline-label">Animal</label>
+                <input type="text" id="animalName" placeholder="Nome do paciente" autocomplete="off" />
+              </div>
+              <div class="form-row">
+                <label class="inline-label">Espécie</label>
+                <input type="text" id="species" placeholder="ex.: cão, gato" />
+              </div>
+            <div class="form-row">
+              <label class="inline-label">Tutor</label>
+              <input type="text" id="ownerName" placeholder="Nome do responsável" />
+            </div>
+            <div class="form-row">
+              <label class="inline-label">Peso (kg)</label>
+              <input
+                type="text"
+                id="animalWeight"
+                inputmode="decimal"
+                placeholder="ex.: 12,5 ou 8"
+                autocomplete="off"
+                aria-describedby="weightHint"
+              />
+              <p class="field-hint" id="weightHint">Usado na receita e pela IA para doses por kg (mg/kg, etc.).</p>
+            </div>
+          </div>
+        </section>
+
+          <section class="card">
+            <div class="card-h">
+              <h2>Prontuário assistido</h2>
+              <span class="tag" id="liveTag">—</span>
+            </div>
+            <div class="card-b">
+              <div class="grid-fields">
+                <div class="field">
+                  <label>Sintomas / queixa</label>
+                  <textarea class="box filled field-textarea" id="outSymptoms" rows="3" spellcheck="true">—</textarea>
+                </div>
+                <div class="field">
+                  <label>Exames / provas</label>
+                  <textarea class="box field-textarea" id="outExams" rows="3" spellcheck="true">—</textarea>
+                </div>
+                <div class="field">
+                  <label>Diagnóstico</label>
+                  <textarea class="box field-textarea" id="outDiagnosis" rows="3" spellcheck="true">—</textarea>
+                </div>
+                <div class="field">
+                  <label>Tratamento</label>
+                  <textarea class="box field-textarea" id="outTreatment" rows="3" spellcheck="true">—</textarea>
+                </div>
+                <div class="field full-width">
+                  <label>Resumo da consulta (organizado)</label>
+                  <textarea class="box summary-box field-textarea" id="outSummary" rows="6" spellcheck="true">Inicie a consulta ou use «Estruturar com IA» para gerar o resumo.</textarea>
+                </div>
+                <div class="field full-width">
+                  <label>Receita veterinária (rascunho — editável)</label>
+                  <p class="rx-hint">A IA tenta incluir <strong>sempre pelo menos um medicamento</strong>. Se for de <strong>controle especial</strong>, deve aparecer um <strong>aviso em destaque</strong> — confirme com a legislação local e o Méd. Vet.</p>
+                  <textarea
+                    class="box field-textarea prescription-box"
+                    id="prescriptionRx"
+                    rows="10"
+                    spellcheck="true"
+                    placeholder="Use «Estruturar com IA» para gerar receita com medicamento(s) e avisos de controle especial quando aplicável. Edite ou apague aqui."
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-h">
+              <h2>Transcrição em tempo real</h2>
+              <span class="tag tag-soft">pt-BR</span>
+            </div>
+            <div class="card-b">
+              <div class="transcript-wrap">
+                <div id="transcriptLive" class="transcript-live" aria-live="polite"></div>
+                <p class="interim" id="interimText"></p>
+              </div>
+              <p class="hint" id="sttHint">
+                Use <strong>Chrome</strong> ou <strong>Edge</strong>. A transcrição requer <strong>HTTPS</strong> (por exemplo <code>npm run dev</code> em <code>https://localhost:5173</code>).
+              </p>
+              <label class="inline-label" for="manualTranscript">Texto manual (opcional)</label>
+              <textarea id="manualTranscript" rows="4" placeholder="Cole ou edite o texto aqui — o prontuário atualiza ao alterar."></textarea>
+            </div>
+          </section>
+        </main>
+
+        <aside>
+          <div class="card">
+            <div class="card-h">
+              <h2>Consulta</h2>
+            </div>
+            <div class="card-b">
+              <p class="aside-note" id="voiceGateHint">Transcrição por voz: Português (Brasil). Microfone disponível após iniciar sessão.</p>
+              <div class="stt-options">
+                <label class="checkbox-row" for="recordAudioFile">
+                  <input type="checkbox" id="recordAudioFile" />
+                  <span>Gravar ficheiro de áudio (.webm). Opcional — com dois acessos ao microfone a transcrição pode falhar.</span>
+                </label>
+              </div>
+              <div class="mic">
+                <button type="button" class="mic-btn" id="micBtn" disabled title="Microfone" aria-label="Estado do microfone">🎤</button>
+                <p id="micCaption">Clique em «Iniciar consulta» para ativar o microfone.</p>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn btn-primary" id="btnStart">Iniciar consulta</button>
+                <button type="button" class="btn btn-secondary" id="btnPause" disabled>Pausar</button>
+                <button type="button" class="btn btn-secondary" id="btnResume" disabled>Continuar</button>
+                <button type="button" class="btn btn-danger" id="btnFinish" disabled>Finalizar consulta</button>
+              </div>
+              <p class="hint">
+                O reconhecimento de voz usa o serviço do browser (internet). Se não aparecer texto, desative a gravação de áudio acima ou verifique a rede.
+              </p>
+              <div class="actions">
+                <button type="button" class="btn btn-secondary" id="btnAiStruct" title="Requer npm run dev + OPENROUTER_API_KEY no .env">
+                  Estruturar com IA (OpenRouter)
+                </button>
+              </div>
+              <p class="ai-status" id="aiStatus" aria-live="polite"></p>
+              <div class="actions export-actions">
+                <button type="button" class="btn btn-primary" id="btnWord" disabled>Exportar Word (.docx)</button>
+                <button type="button" class="btn btn-secondary" id="btnSaveApp" disabled>Guardar na app</button>
+                <button type="button" class="btn btn-secondary" id="btnRxWord" disabled>Exportar receita (.docx)</button>
+                <button type="button" class="btn btn-secondary" id="btnRxPrint" disabled>Imprimir receita</button>
+                <button type="button" class="btn btn-secondary" id="btnAudio" disabled>Baixar gravação de áudio</button>
+              </div>
+              <p class="sync-hint" id="syncHint"></p>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <section class="card history-card">
+        <div class="card-h">
+          <h2 id="historyTitle">Últimas consultas guardadas</h2>
+        </div>
+        <div class="card-b">
+          <ul class="history-list" id="historyList"></ul>
+        </div>
+      </section>
+
+      <footer class="note">
+        VetVale — consultas sincronizam com Supabase quando há sessão. Reconhecimento de voz em português (Brasil).
+      </footer>
+    </div>
+  </div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

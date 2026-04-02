@@ -1,0 +1,10 @@
+# Segredos — NUNCA commitar
+.env
+.env.local
+.env.*.local
+*.pem
+
+# Dependências e build (se adicionar Node/Vite depois)
+node_modules/
+dist/
+.vite/
